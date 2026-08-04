@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CINÉLUME — Trouve ta prochaine obsession</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0a0d;
+    --bg-alt: #111015;
+    --panel: #16151b;
+    --panel-alt: #1c1a21;
+    --line: #2a2730;
+    --gold: #c8a552;
+    --gold-dim: #8a7440;
+    --red: #7a2130;
+    --red-bright: #a8324a;
+    --text: #eae6df;
+    --muted: #8d8a94;
+    --muted-dim: #605d68;
+  }
+
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  /* ---------- Film grain + vignette ambiance ---------- */
+  body::before{
+    content:"";
+    position: fixed; inset:0;
+    background-image: radial-gradient(circle at 50% 0%, rgba(200,165,82,0.06), transparent 45%);
+    pointer-events:none;
+    z-index:0;
+  }
+  body::after{
+    content:"";
+    position: fixed; inset:0;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, transparent 1px, transparent 2px);
+    pointer-events:none;
+    opacity:0.5;
+    z-index:0;
+  }
+
+  /* ---------- Sprocket film strip (signature element) ---------- */
+  .filmstrip{
+    height: 22px;
+    width: 100%;
+    background:
+      repeating-linear-gradient(90deg,
+        var(--bg-alt) 0px, var(--bg-alt) 14px,
+        transparent 14px, transparent 28px);
+    position: relative;
+    display:flex;
+    align-items:center;
+    background-color:#000;
+  }
+  .filmstrip::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image: repeating-linear-gradient(90deg,
+      transparent 0px, transparent 6px,
+      #000 6px, #000 22px);
+    background-color: transparent;
+  }
+  .filmstrip-holes{
+    position:absolute; inset:0;
+    display:flex;
+    align-items:center;
+    justify-content: space-evenly;
+    padding: 0 10px;
+  }
+  .filmstrip-holes span{
+    width:9px; height:9px;
+    border-radius:2px;
+    background: var(--bg);
+    flex-shrink:0;
+  }
+  .filmstrip.top{ background-color:#0d0c10; border-bottom: 1px solid var(--line); }
+  .filmstrip.bottom{ background-color:#0d0c10; border-top: 1px solid var(--line); }
+
+  main{ position:relative; z-index:1; max-width: 980px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    text-align:center;
+    padding: 64px 20px 40px;
+    position:relative;
+  }
+  .hero-beam{
+    position:absolute;
+    top:-40px; left:50%; transform: translateX(-50%);
+    width: 500px; height: 320px;
+    background: radial-gradient(ellipse at top, rgba(200,165,82,0.14), transparent 70%);
+    pointer-events:none;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin: 0 0 14px;
+  }
+  h1{
+    font-family:'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 9vw, 88px);
+    letter-spacing: 0.03em;
+    line-height: 0.95;
+    margin: 0;
+    color: var(--text);
+    text-shadow: 0 0 40px rgba(200,165,82,0.15);
+  }
+  h1 span{ color: var(--gold); }
+  .tagline{
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 480px;
+    margin: 18px auto 0;
+    line-height: 1.6;
+  }
+
+  /* ---------- Form panel ---------- */
+  .panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 36px;
+    margin-top: 28px;
+    position: relative;
+  }
+  .panel::before{
+    content: "01 — PROFIL SPECTATEUR";
+    position:absolute;
+    top:-11px; left: 28px;
+    background: var(--bg);
+    padding: 0 10px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--gold-dim);
+  }
+
+  .field{ margin-bottom: 26px; }
+  .field:last-child{ margin-bottom: 0; }
+  label{
+    display:block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+    letter-spacing: 0.02em;
+  }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel-alt);
+    color: var(--muted);
+    font-size: 13px;
+    cursor:pointer;
+    transition: all 0.15s ease;
+    user-select:none;
+  }
+  .chip:hover{ border-color: var(--gold-dim); color: var(--text); }
+  .chip.active{
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #16130a;
+    font-weight: 600;
+  }
+
+  input[type=text]{
+    width:100%;
+    background: var(--panel-alt);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family:'Inter', sans-serif;
+    font-size: 14px;
+    outline:none;
+    transition: border-color 0.15s ease;
+  }
+  input[type=text]:focus{ border-color: var(--gold-dim); }
+  input[type=text]::placeholder{ color: var(--muted-dim); }
+
+  .row2{ display:grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 620px){ .row2{ grid-template-columns: 1fr; } }
+
+  select{
+    width:100%;
+    background: var(--panel-alt);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family:'Inter', sans-serif;
+    font-size: 14px;
+    outline:none;
+    cursor:pointer;
+  }
+
+  .submit-btn{
+    width:100%;
+    margin-top: 32px;
+    padding: 16px;
+    background: var(--red);
+    border: 1px solid var(--red-bright);
+    border-radius: 4px;
+    color: var(--text);
+    font-family:'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 0.08em;
+    cursor:pointer;
+    transition: all 0.2s ease;
+  }
+  .submit-btn:hover:not(:disabled){ background: var(--red-bright); box-shadow: 0 0 24px rgba(168,50,74,0.35); }
+  .submit-btn:disabled{ opacity: 0.5; cursor: not-allowed; }
+
+  /* ---------- Loading ---------- */
+  .loading{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap: 18px;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .reel{
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    border: 3px solid var(--line);
+    border-top-color: var(--gold);
+    animation: spin 0.9s linear infinite;
+    position: relative;
+  }
+  .reel::before, .reel::after{
+    content:"";
+    position:absolute;
+    width:6px; height:6px;
+    border-radius:50%;
+    background: var(--line);
+    top:50%; left:50%;
+  }
+  .reel::before{ transform: translate(-50%,-50%) translate(0,-16px); }
+  .reel::after{ transform: translate(-50%,-50%) translate(16px,0); }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+  .loading p{ font-family:'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.1em; }
+
+  /* ---------- Results ---------- */
+  .results-header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin: 48px 0 20px;
+  }
+  .results-header h2{
+    font-family:'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 0.03em;
+    margin:0;
+  }
+  .results-header span{ color: var(--gold); }
+  .reset-link{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    background:none; border:none;
+    text-decoration: underline;
+    cursor:pointer;
+  }
+  .reset-link:hover{ color: var(--text); }
+
+  .cards{ display:grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 700px){ .cards{ grid-template-columns: 1fr; } }
+
+  .card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute; left:0; top:0; bottom:0; width: 4px;
+    background: linear-gradient(var(--gold), var(--red));
+  }
+  .card-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom: 10px; }
+  .card-title{ font-family:'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 0.02em; line-height:1.05; }
+  .card-meta{ font-family:'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); white-space:nowrap; padding-top: 4px; }
+
+  .fav-btn{
+    background:none;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    width: 34px; height: 34px;
+    flex-shrink:0;
+    font-size: 16px;
+    line-height:1;
+    color: var(--muted);
+    cursor:pointer;
+    transition: all 0.15s ease;
+  }
+  .fav-btn:hover{ border-color: var(--gold-dim); color: var(--gold); }
+  .fav-btn.active{ color: var(--gold); border-color: var(--gold-dim); }
+
+  /* ---------- Tabs ---------- */
+  .tabs{
+    display:flex;
+    gap: 6px;
+    justify-content:center;
+    margin-bottom: 8px;
+  }
+  .tab{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 9px 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor:pointer;
+    transition: all 0.15s ease;
+  }
+  .tab:hover{ color: var(--text); }
+  .tab.active{
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #16130a;
+    font-weight: 600;
+  }
+
+  .empty-state{
+    text-align:center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty-state p{ font-size: 14px; max-width: 340px; margin: 0 auto; line-height:1.6; }
+  .card-type{
+    display:inline-block;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    border: 1px solid var(--gold-dim);
+    border-radius: 3px;
+    padding: 2px 8px;
+    margin-bottom: 10px;
+  }
+  .card-genres{ color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  .card-why{ font-size: 13.5px; line-height:1.55; color: var(--text); margin-bottom: 16px; }
+  .platforms{ display:flex; flex-wrap:wrap; gap:6px; }
+  .platform-badge{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--panel-alt);
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  .disclaimer{
+    margin-top: 28px;
+    font-size: 12px;
+    color: var(--muted-dim);
+    text-align:center;
+    line-height:1.6;
+  }
+
+  .error-box{
+    background: var(--panel);
+    border: 1px solid var(--red-bright);
+    border-radius: 4px;
+    padding: 20px 24px;
+    color: var(--text);
+    font-size: 14px;
+    margin-top: 30px;
+  }
+</style>
+</head>
+<body>
+
+<div class="filmstrip top"><div class="filmstrip-holes" id="holesTop"></div></div>
+
+<main>
+  <div class="hero">
+    <div class="hero-beam"></div>
+    <p class="eyebrow">Analyse &amp; projection</p>
+    <h1>CINÉ<span>LUME</span></h1>
+    <p class="tagline">Raconte-nous ce que tu aimes. On développe la pellicule et on te révèle où la regarder.<br><span style="font-size:11px; color:var(--muted-dim);">Tes favoris sont sauvegardés dans ce navigateur.</span></p>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tabDiscover" onclick="switchTab('discover')">Découvrir</div>
+    <div class="tab" id="tabFavorites" onclick="switchTab('favorites')">Mes favoris <span id="favCount"></span></div>
+  </div>
+
+  <div class="panel" id="formPanel">
+    <div class="field">
+      <label>Genres qui t'attirent</label>
+      <div class="chips" id="genreChips"></div>
+    </div>
+
+    <div class="field">
+      <label>Films ou séries que tu as adorés</label>
+      <input type="text" id="likedTitles" placeholder="ex: Breaking Bad, Parasite, Interstellar...">
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label>Ambiance recherchée</label>
+        <select id="mood">
+          <option value="peu importe">Peu importe</option>
+          <option value="léger et fun">Léger et fun</option>
+          <option value="intense et prenant">Intense et prenant</option>
+          <option value="réconfortant">Réconfortant</option>
+          <option value="réflexion profonde">Réflexion profonde</option>
+          <option value="peur et frissons">Peur et frissons</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Format préféré</label>
+        <select id="format">
+          <option value="films et séries">Films et séries</option>
+          <option value="films uniquement">Films uniquement</option>
+          <option value="séries uniquement">Séries uniquement</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="getRecommendations()">RÉVÉLER MES RECOMMANDATIONS</button>
+  </div>
+
+  <div id="discoverView">
+    <div id="loadingZone"></div>
+    <div id="resultsZone"></div>
+  </div>
+  <div id="favoritesView" style="display:none;"></div>
+</main>
+
+<div class="filmstrip bottom"><div class="filmstrip-holes" id="holesBottom"></div></div>
+
+<script>
+  const GENRES = ["Action","Comédie","Drame","Thriller","Science-fiction","Horreur","Animation","Romance","Documentaire","Fantastique","Policier","Historique"];
+  const selectedGenres = new Set();
+
+  function renderHoles(id){
+    const el = document.getElementById(id);
+    for(let i=0;i<26;i++){
+      const s = document.createElement('span');
+      el.appendChild(s);
+    }
+  }
+  renderHoles('holesTop');
+  renderHoles('holesBottom');
+
+  function renderChips(){
+    const wrap = document.getElementById('genreChips');
+    GENRES.forEach(g => {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.textContent = g;
+      chip.onclick = () => {
+        if(selectedGenres.has(g)){ selectedGenres.delete(g); chip.classList.remove('active'); }
+        else{ selectedGenres.add(g); chip.classList.add('active'); }
+      };
+      wrap.appendChild(chip);
+    });
+  }
+  renderChips();
+  loadFavorites();
+
+  const PLATFORM_LIST = ["Netflix","Amazon Prime Video","Disney+","Apple TV+","Canal+ / myCanal","OCS","Paramount+","Max (HBO)","Arte.tv","Crunchyroll","MUBI","France.tv"];
+
+  // ---------- Favoris (persistants via window.storage) ----------
+  let favorites = [];
+  let favoritesLoaded = false;
+
+  function favKey(reco){
+    return (reco.title || '').trim().toLowerCase() + '|' + (reco.year || '').toString().trim();
+  }
+
+  async function loadFavorites(){
+    try{
+      const raw = localStorage.getItem('cinelume_favorites');
+      favorites = raw ? JSON.parse(raw) : [];
+    }catch(err){
+      favorites = [];
+    }
+    favoritesLoaded = true;
+    updateFavCount();
+  }
+
+  async function persistFavorites(){
+    try{
+      localStorage.setItem('cinelume_favorites', JSON.stringify(favorites));
+    }catch(err){
+      console.error('Erreur de sauvegarde des favoris', err);
+    }
+  }
+
+  function isFavorite(reco){
+    const k = favKey(reco);
+    return favorites.some(f => favKey(f) === k);
+  }
+
+  async function toggleFavorite(reco, btnEl){
+    const k = favKey(reco);
+    const idx = favorites.findIndex(f => favKey(f) === k);
+    if(idx >= 0){
+      favorites.splice(idx, 1);
+      if(btnEl){ btnEl.classList.remove('active'); btnEl.textContent = '☆'; }
+    }else{
+      favorites.push(reco);
+      if(btnEl){ btnEl.classList.add('active'); btnEl.textContent = '★'; }
+    }
+    updateFavCount();
+    await persistFavorites();
+    if(document.getElementById('favoritesView').style.display !== 'none'){
+      renderFavoritesView();
+    }
+  }
+
+  function updateFavCount(){
+    const el = document.getElementById('favCount');
+    el.textContent = favorites.length ? `(${favorites.length})` : '';
+  }
+
+  function switchTab(tab){
+    const discoverView = document.getElementById('discoverView');
+    const favoritesView = document.getElementById('favoritesView');
+    const tabDiscover = document.getElementById('tabDiscover');
+    const tabFavorites = document.getElementById('tabFavorites');
+    const formPanel = document.getElementById('formPanel');
+
+    if(tab === 'discover'){
+      discoverView.style.display = 'block';
+      formPanel.style.display = 'block';
+      favoritesView.style.display = 'none';
+      tabDiscover.classList.add('active');
+      tabFavorites.classList.remove('active');
+    }else{
+      discoverView.style.display = 'none';
+      formPanel.style.display = 'none';
+      favoritesView.style.display = 'block';
+      tabDiscover.classList.remove('active');
+      tabFavorites.classList.add('active');
+      renderFavoritesView();
+    }
+  }
+
+  function renderFavoritesView(){
+    const zone = document.getElementById('favoritesView');
+    if(!favorites.length){
+      zone.innerHTML = `
+        <div class="empty-state">
+          <p>Aucun favori pour l'instant. Clique sur l'étoile ☆ d'une recommandation dans "Découvrir" pour la garder ici.</p>
+        </div>`;
+      return;
+    }
+    let html = `
+      <div class="results-header">
+        <h2>Tes <span>favoris</span></h2>
+      </div>
+      <div class="cards">`;
+    favorites.forEach(r => {
+      html += buildCardHtml(r, true);
+    });
+    html += `</div>`;
+    zone.innerHTML = html;
+    attachFavButtonHandlers(zone, favorites);
+  }
+
+  async function getRecommendations(){
+    const btn = document.getElementById('submitBtn');
+    const resultsZone = document.getElementById('resultsZone');
+    const loadingZone = document.getElementById('loadingZone');
+    resultsZone.innerHTML = '';
+    btn.disabled = true;
+
+    loadingZone.innerHTML = `
+      <div class="loading">
+        <div class="reel"></div>
+        <p>DÉVELOPPEMENT DE LA PELLICULE...</p>
+      </div>`;
+
+    const genres = Array.from(selectedGenres);
+    const liked = document.getElementById('likedTitles').value.trim();
+    const mood = document.getElementById('mood').value;
+    const format = document.getElementById('format').value;
+
+    try{
+      const response = await fetch("/api/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ genres, liked, mood, format, platformList: PLATFORM_LIST })
+      });
+
+      if(!response.ok){ throw new Error('Réponse serveur invalide'); }
+      const recos = await response.json();
+
+      loadingZone.innerHTML = '';
+      renderResults(recos);
+    }catch(err){
+      console.error(err);
+      loadingZone.innerHTML = '';
+      resultsZone.innerHTML = `<div class="error-box">La pellicule s'est coincée. Le générateur n'a pas pu produire de recommandations valides. Réessaie dans un instant.</div>`;
+    }finally{
+      btn.disabled = false;
+    }
+  }
+
+  let lastRecos = [];
+
+  function renderResults(recos){
+    lastRecos = recos;
+    const zone = document.getElementById('resultsZone');
+    let html = `
+      <div class="results-header">
+        <h2>À l'affiche <span>pour toi</span></h2>
+        <button class="reset-link" onclick="document.getElementById('resultsZone').innerHTML=''">effacer</button>
+      </div>
+      <div class="cards">`;
+
+    recos.forEach(r => { html += buildCardHtml(r, false); });
+
+    html += `</div>
+      <p class="disclaimer">Recommandations générées par IA à partir de tes préférences. La disponibilité sur chaque plateforme peut varier selon ta région et évoluer dans le temps — vérifie sur la plateforme avant de te lancer.</p>`;
+
+    zone.innerHTML = html;
+    attachFavButtonHandlers(zone, recos);
+  }
+
+  function buildCardHtml(r, isFavContext){
+    const platforms = (r.platforms || []).map(p => `<span class="platform-badge">${escapeHtml(p)}</span>`).join('');
+    const fav = isFavorite(r);
+    return `
+        <div class="card" data-favkey="${escapeHtml(favKey(r))}">
+          <div class="card-top">
+            <div>
+              <span class="card-type">${escapeHtml(r.type || '')}</span>
+              <div class="card-title">${escapeHtml(r.title || '')}</div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+              <button class="fav-btn ${fav ? 'active' : ''}" title="Ajouter aux favoris">${fav ? '★' : '☆'}</button>
+              <div class="card-meta">${escapeHtml(r.year || '')}</div>
+            </div>
+          </div>
+          <div class="card-genres">${escapeHtml(r.genres || '')}</div>
+          <div class="card-why">${escapeHtml(r.why || '')}</div>
+          <div class="platforms">${platforms}</div>
+        </div>`;
+  }
+
+  function attachFavButtonHandlers(container, recos){
+    const cards = container.querySelectorAll('.card');
+    cards.forEach(cardEl => {
+      const key = cardEl.getAttribute('data-favkey');
+      const reco = recos.find(r => favKey(r) === key);
+      const btn = cardEl.querySelector('.fav-btn');
+      if(reco && btn){
+        btn.onclick = () => toggleFavorite(reco, btn);
+      }
+    });
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>
+
+</body>
+</html>
